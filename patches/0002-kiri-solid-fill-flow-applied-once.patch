@@ -1,0 +1,13 @@
+diff --git a/src/kiri/mode/fdm/work/prepare.js b/src/kiri/mode/fdm/work/prepare.js
+index 08c439d..aa8d3a7 100644
+--- a/src/kiri/mode/fdm/work/prepare.js
++++ b/src/kiri/mode/fdm/work/prepare.js
+@@ -1748,7 +1748,7 @@ function slicePrintPath(print, slice, startPoint, offset, output, opt = {}) {
+ 
+             // then output solid and sparse fill
+             print.setType('solid fill');
+-            outputFills(next.fill_lines, { flow: fillMult, raft: isRaft });
++            outputFills(next.fill_lines, { raft: isRaft });
+ 
+             print.setType('sparse infill');
+             outputSparse(next.fill_sparse, sparseMult, infillSpeed);

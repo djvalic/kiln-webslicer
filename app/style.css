@@ -1,0 +1,188 @@
+/* Kiln Fire (plugin id webslicer): Kiln OS look for app/style.css.
+   Drop-in replacement for the current style.css. Same class names, no HTML change needed
+   except the three marked "HTML" in the notes at the end.
+   Palette: Kiln brand (docs/brand/README.md) = Nord ground + frost accent #88C0D0.
+   Contrast ratios were computed (WCAG 2.x formula) and are noted next to each pair. */
+
+:root {
+  color-scheme: light dark;
+  /* light */
+  --bg: #ECEFF4;          /* page */
+  --card: #FFFFFF;
+  --raised: #E5E9F0;      /* buttons, inputs, stats tiles */
+  --fg: #2E3440;          /* 12.5 on card, 10.8 on bg, 10.3 on raised */
+  --muted: #4C566A;       /* 7.4 on card, 6.4 on bg, 6.1 on raised (outdoor margin) */
+  --line: #D8DEE9;        /* dividers only, decorative */
+  --line-strong: #6F7A8E; /* control edges that carry meaning: 4.3 on card, 3.8 on bg */
+  --accent: #41658C;      /* selected borders, focus, links: 6.1 on card, 5.3 on bg */
+  --accent-fill: #41658C; /* primary button / selected segment fill */
+  --on-accent: #FFFFFF;   /* 6.1 on accent-fill */
+  --on-accent-muted: #DCE6F0; /* small text on accent-fill: 4.8 */
+  --selected: #DCE6F0;    /* selected card tint; fg on it 9.9 */
+  --ok: #3E6B2E;          /* 6.3 on card */
+  --warn: #7A5300;        /* 6.9 on card, 5.9 on bg */
+  --danger: #A3404A;      /* 6.2 on card, white on it 6.2 */
+  --preview: #D8DEE9;     /* mid-tone so white and black filament both show */
+  /* header is the Kiln ground in both modes */
+  --bar: #2E3440; --bar-fg: #ECEFF4; --bar-muted: #D8DEE9; --bar-line: #8C97AC;
+  --bar-ok: #A3BE8C;      /* 6.1 on bar */
+  --bar-warn: #EBCB8B;    /* 8.0 on bar */
+  /* shape and type */
+  --r-card: 12px; --r-ctl: 10px; --r-pill: 999px;
+  --gap: 8px; --pad: 16px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #2E3440;
+    --card: #3B4252;
+    --raised: #434C5E;
+    --fg: #ECEFF4;          /* 8.7 on card, 7.5 on raised */
+    --muted: #D8DEE9;       /* 7.5 on card, 6.4 on raised */
+    --line: #4C566A;
+    --line-strong: #8C97AC; /* 3.4 on card */
+    --accent: #88C0D0;      /* 5.0 on card, 6.2 on bg */
+    --accent-fill: #88C0D0;
+    --on-accent: #2E3440;   /* 6.2 on accent-fill */
+    --on-accent-muted: #3B4252; /* 5.0 */
+    --selected: #36485A;    /* fg on it 8.2, accent on it 4.7 */
+    --ok: #A3BE8C;          /* 4.9 on card */
+    --warn: #EBCB8B;        /* 6.4 on card */
+    --danger: #E5A0A6;      /* 4.75 on card; fill uses #BF616A under fg */
+    --preview: #4C566A;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.45 var(--font); -webkit-text-size-adjust: 100%; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+a { color: var(--accent); text-underline-offset: 2px; }
+
+/* Header: Kiln ground bar with the icon, same in light and dark */
+.top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center;
+  justify-content: space-between; gap: var(--gap);
+  padding: 8px var(--pad); padding-top: max(8px, env(safe-area-inset-top));
+  min-height: 56px; background: var(--bar); color: var(--bar-fg); }
+h1 { display: flex; align-items: center; gap: 10px; margin: 0;
+  font-size: 20px; font-weight: 800; letter-spacing: .01em; }
+h1 img { width: 28px; height: 28px; border-radius: 6px; }
+.top .pill { border-color: var(--bar-line); color: var(--bar-muted); }
+.top .pill.ok { color: var(--bar-ok); border-color: currentColor; }
+.top .pill.busy { color: var(--bar-warn); border-color: currentColor; }
+.top button.ghost { color: var(--bar-fg); border-color: var(--bar-line); background: transparent; }
+
+h2 { font-size: 17px; font-weight: 700; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+.num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--accent-fill); color: var(--on-accent); font-size: 14px; font-weight: 700; }
+
+main { max-width: 560px; margin: 0 auto; padding: 12px 12px 32px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card);
+  padding: var(--pad); margin: 0 0 12px; }
+.muted { color: var(--muted); font-size: 14px; }
+.warn { color: var(--warn); font-size: 14px; font-weight: 600; }
+.warn::before { content: "\26A0\FE0E  "; }   /* triangle, so warnings are not colour only */
+
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;
+  padding: 4px 10px; min-height: 28px; border-radius: var(--r-pill); border: 1px solid var(--line-strong);
+  white-space: nowrap; }
+.pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.pill.busy::before { border-radius: 1px; }  /* square = not ready, round = ready */
+
+/* Buttons */
+button { font: inherit; font-weight: 600; border-radius: var(--r-ctl); border: 1px solid var(--line);
+  background: var(--raised); color: var(--fg); padding: 10px 14px; min-height: 48px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; }
+button:active { filter: brightness(.94); }
+button.small { padding: 8px 12px; min-height: 44px; min-width: 48px; }
+button.primary { background: var(--accent-fill); color: var(--on-accent); border-color: var(--accent-fill);
+  font-size: 18px; font-weight: 700; width: 100%; min-height: 52px; }
+button.ghost { background: transparent; border-color: var(--line-strong); }
+button:disabled { opacity: 1; color: var(--muted); background: transparent; border-style: dashed;
+  border-color: var(--line-strong); cursor: default; }
+button.primary:disabled { background: var(--raised); color: var(--muted); border-color: var(--raised); border-style: solid; }
+
+.pick { display: block; border: 2px dashed var(--line-strong); border-radius: var(--r-card);
+  padding: 18px; min-height: 64px; text-align: center; cursor: pointer; font-weight: 600; }
+.pick:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+#preview { width: 100%; height: auto; margin-top: 12px; border-radius: var(--r-ctl); background: var(--preview); }
+
+.row { display: flex; align-items: center; gap: var(--gap); margin-top: 10px; flex-wrap: wrap; }
+.row.two { display: grid; grid-template-columns: 1fr 1.4fr; }
+.lbl { color: var(--muted); font-size: 14px; font-weight: 600; min-width: 44px; margin: 8px 0 6px; }
+#scale { width: 84px; min-height: 44px; font: inherit; padding: 8px; border-radius: var(--r-ctl);
+  border: 1px solid var(--line-strong); background: var(--card); color: var(--fg); text-align: center; }
+
+/* Filament slots: one column on phones so names do not wrap into four lines */
+.slots { display: grid; grid-template-columns: 1fr; gap: var(--gap); }
+@media (min-width: 480px) { .slots { grid-template-columns: 1fr 1fr; } }
+.slot { position: relative; display: flex; gap: 12px; align-items: center; text-align: left;
+  padding: 10px 40px 10px 12px; min-height: 64px; width: 100%; min-width: 0; background: var(--card); border: 1px solid var(--line-strong); }
+.slot .sw { width: 36px; height: 36px; border-radius: 50%; flex: none;
+  /* two rings: a ground gap then a strong edge, so white, black and card-coloured filament all show */
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--line-strong); }
+.slot > span:last-child { min-width: 0; }
+.slot b { display: block; font-size: 16px; }
+.slot small { display: block; color: var(--muted); font-size: 14px; font-weight: 400;
+  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.slot[aria-pressed="true"] { border: 2px solid var(--accent); padding: 9px 39px 9px 11px; background: var(--selected); }
+.slot[aria-pressed="true"] .sw { box-shadow: 0 0 0 2px var(--selected), 0 0 0 3px var(--line-strong); }
+.slot[aria-pressed="true"]::after { content: "\2713"; position: absolute; right: 10px; top: 50%;
+  transform: translateY(-50%); display: grid; place-items: center; width: 24px; height: 24px;
+  border-radius: 50%; background: var(--accent-fill); color: var(--on-accent); font-size: 14px; font-weight: 800; }
+.slot:disabled .sw { background: transparent !important; box-shadow: none; border: 2px dashed var(--line-strong); }
+
+/* Segmented choices: selected = filled (a shape and luminance change, not a hue change) */
+.seg { display: flex; gap: var(--gap); flex-wrap: wrap; margin-bottom: 8px; }
+.seg button { flex: 1 1 0; white-space: nowrap; padding: 8px 4px; min-width: 56px; min-height: 52px; }
+.seg button small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+.seg button[aria-pressed="true"] { background: var(--accent-fill); color: var(--on-accent); border-color: var(--accent-fill); }
+.seg button[aria-pressed="true"] small { color: var(--on-accent-muted); }
+
+.toggle { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center;
+  padding: 12px 0; min-height: 56px; border-top: 1px solid var(--line); cursor: pointer; }
+.toggle input { width: 24px; height: 24px; margin: 0 4px; accent-color: var(--accent-fill); grid-row: span 2; }
+.toggle span { font-weight: 600; }
+.toggle small { grid-column: 2; }
+
+.progress { height: 8px; border-radius: 4px; background: var(--raised); overflow: hidden; margin-top: 12px; }
+.progress div { height: 100%; width: 0; background: var(--accent-fill); transition: width .2s; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); margin: 12px 0; }
+.stats div { background: var(--raised); border-radius: var(--r-ctl); padding: 8px 10px; }
+.stats dt { color: var(--muted); font-size: 13px; }
+.stats dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.foot { text-align: center; }
+.foot a { color: inherit; }
+
+.hdr { display: flex; align-items: center; gap: var(--gap); }
+.row.between { justify-content: space-between; margin-top: 0; }
+h2.page { margin: 4px 0; font-size: 20px; }
+
+/* Tune page */
+.field { display: grid; grid-template-columns: 1fr 120px; column-gap: 12px; align-items: center;
+  padding: 8px 0; min-height: 56px; border-top: 1px solid var(--line); }
+.field:first-child { border-top: 0; }
+.field small { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+.field input, .field select { font: inherit; min-height: 44px; padding: 8px; border-radius: var(--r-ctl);
+  border: 1px solid var(--line-strong); background: var(--card); color: var(--fg); width: 100%; }
+.field select { grid-column: 2; }
+.field input.changed { border: 2px solid var(--accent); padding: 7px; background: var(--selected); }
+.field input.bad { border: 2px dashed var(--danger); padding: 7px; color: var(--fg);
+  background: color-mix(in srgb, var(--danger) 12%, var(--card)); }
+#tune-page { max-width: 560px; margin: 0 auto; padding: 12px 12px 32px; }
+.field.sel { grid-template-columns: 96px 1fr; }
+.defaults { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 0; gap: 12px; flex-wrap: nowrap; }
+
+/* Notes (not CSS):
+   HTML 1  <meta name="theme-color" content="#2E3440"> (one value; the header is the same in both modes).
+   HTML 2  <h1><img src="icon.svg" alt=""> Kiln Fire</h1> and <title>Kiln Fire</title>.
+   HTML 3  model.js draw(): leave background null; the canvas sits on #preview (var(--preview)).
+   The .bad input should also get a text hint (aria-invalid + "out of range" small text). */
+/* back to Fluidd / Mainsail after sending */
+.webui { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 12px;
+  border-radius: var(--r-ctl, 10px); border: 2px solid var(--accent); color: var(--fg);
+  font-weight: 600; text-decoration: none; }
+.webui[hidden] { display: none; }
+.webui::after { content: "→"; margin-left: 6px; }
+.ghostlink { border-color: var(--line-strong, var(--line)); margin: 4px 0 8px; }

@@ -1,0 +1,10 @@
+{
+  "name": "webslicer",
+  "description": "Kiln Fire: slice STL files on your phone or any browser (Kiri:Moto) and print them, no slicer to install. Page on its own port (8484 by default; WEBSLICER prints the link). Runs a root script to add its nginx server",
+  "version": "0.3.0",
+  "author": "djvalic",
+  "url": "https://github.com/djvalic/kiln-webslicer",
+  "requires_os": "1.6",
+  "requires": [],
+  "conflicts": []
+}

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2E3440">
+<title>Kiln Fire</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kiln Fire">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1><img src="icon.svg" alt=""> Kiln Fire</h1>
+  <span class="hdr">
+    <span id="printer" class="pill">Printer: …</span>
+    <button id="tune-open" class="small ghost" title="Tune the slicing profile">Tune</button>
+  </span>
+</header>
+
+<main id="main">
+  <section class="card" id="step-model">
+    <h2><span class="num">1</span> Model</h2>
+    <label class="pick">
+      <input type="file" id="file" accept=".stl,model/stl,application/sla,application/octet-stream">
+      <span id="file-label">Choose an STL file</span>
+    </label>
+    <div id="model" hidden>
+      <canvas id="preview" width="600" height="420"></canvas>
+      <p id="dims" class="muted"></p>
+      <p id="fit" class="warn" hidden></p>
+      <div class="row">
+        <span class="lbl">Turn</span>
+        <button data-turn="x" class="small">↻ X</button>
+        <button data-turn="y" class="small">↻ Y</button>
+        <button data-turn="z" class="small">↻ Z</button>
+        <button id="reset" class="small ghost">Reset</button>
+      </div>
+      <div class="row">
+        <span class="lbl">Size</span>
+        <button data-scale="-10" class="small">−</button>
+        <input id="scale" type="number" inputmode="numeric" min="5" max="1000" step="5" value="100"> %
+        <button data-scale="10" class="small">+</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="step-filament">
+    <h2><span class="num">2</span> Filament</h2>
+    <div id="slots" class="slots"><p class="muted">Reading the IFS slots…</p></div>
+  </section>
+
+  <section class="card" id="step-settings">
+    <h2><span class="num">3</span> Settings</h2>
+    <p id="nozzle" class="muted">Nozzle: reading from the printer…</p>
+    <p id="tuned" class="muted" hidden>Using your tuned values (Tune). </p>
+    <div class="lbl">Quality</div>
+    <div class="seg" id="quality"></div>
+    <div class="lbl">Infill</div>
+    <div class="seg" id="infill"></div>
+    <label class="toggle"><input type="checkbox" id="supports"> <span>Supports</span><small class="muted">for overhangs steeper than 50°</small></label>
+    <label class="toggle"><input type="checkbox" id="brim"> <span>Brim</span><small class="muted">better hold on the bed</small></label>
+    <div class="row between defaults"><small id="defaults-note" class="muted"></small><button id="defaults-save" class="small ghost">Save as default</button></div>
+  </section>
+
+  <section class="card" id="step-go">
+    <button id="slice" class="primary" disabled>Slice</button>
+    <div id="progress" class="progress" hidden><div></div></div>
+    <p id="status" class="muted"></p>
+    <div id="result" hidden>
+      <dl class="stats">
+        <div><dt>Print time</dt><dd id="r-time"></dd></div>
+        <div><dt>Filament</dt><dd id="r-fil"></dd></div>
+        <div><dt>Layers</dt><dd id="r-layers"></dd></div>
+      </dl>
+      <div class="row two">
+        <button id="send" class="ghost">Send only</button>
+        <button id="print" class="primary">Send and print</button>
+      </div>
+    </div>
+    <a id="webui" class="webui" href="/" hidden>Open Fluidd</a>
+  </section>
+
+  <a class="webui ghostlink" href="/kilnfire/">Kiln Fire Full (every setting)</a>
+  <p class="foot muted">
+    Slicing runs in this browser with <a href="https://grid.space/kiri" target="_blank" rel="noopener">Kiri:Moto</a> (MIT).
+  </p>
+</main>
+<main id="tune-page" hidden>
+  <div class="row between"><h2 class="page">Tune the profile</h2><button id="t-close" class="small">Done</button></div>
+  <p class="muted">Empty fields use Kiln's values (the same as the OrcaSlicer profiles). Changes are saved on the printer and used by every phone and computer.</p>
+  <section class="card">
+    <label class="field sel"><span>Nozzle</span><select id="t-sel-nozzle"></select></label>
+    <label class="field sel"><span>Quality</span><select id="t-sel-quality"></select></label>
+    <label class="field sel"><span>Material</span><select id="t-sel-material"></select></label>
+  </section>
+  <section class="card">
+    <div class="row between"><h2 id="t-quality-title"></h2><button id="t-reset-quality" class="small ghost">Reset</button></div>
+    <div id="t-quality"></div>
+  </section>
+  <section class="card">
+    <div class="row between"><h2 id="t-nozzle-title"></h2><button id="t-reset-nozzle" class="small ghost">Reset</button></div>
+    <div id="t-nozzle"></div>
+  </section>
+  <section class="card">
+    <div class="row between"><h2 id="t-material-title"></h2><button id="t-reset-material" class="small ghost">Reset</button></div>
+    <div id="t-material"></div>
+  </section>
+  <button id="t-save" class="primary">Save</button>
+  <p id="t-status" class="muted"></p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

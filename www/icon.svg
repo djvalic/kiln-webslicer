@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Kiln Fire">
+  <title>Kiln Fire</title>
+  <!-- Kiln Fire (owner's design): the Kiln ring with its four gaps; the hotend (heater block +
+       nozzle) at the top inside the ring; one strand of filament coming out of the tip in a smooth
+       zigzag down through the middle. One colour #88C0D0 on #2E3440, corner 22% as the Kiln app icon. -->
+  <rect width="64" height="64" rx="14" fill="#2E3440"/>
+  <g transform="translate(5 5) scale(0.4583)" fill="#88C0D0">
+    <g fill="none" stroke="#88C0D0" stroke-width="8">
+      <path d="M62.4 14.06 A46 46 0 0 1 105.94 57.6"/>
+      <path d="M105.94 62.4 A46 46 0 0 1 62.4 105.94"/>
+      <path d="M57.6 105.94 A46 46 0 0 1 14.06 62.4"/>
+      <path d="M14.06 57.6 A46 46 0 0 1 57.6 14.06"/>
+    </g>
+    <rect x="42" y="25" width="36" height="19" rx="3"/>
+    <path d="M47 44H73L64.5 57H55.5Z"/>
+    <path d="M60 56 C60 61 68 61.5 68 66.5 S52 72.5 52 77.5 S68 83.5 68 88.5" fill="none" stroke="#88C0D0" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg>

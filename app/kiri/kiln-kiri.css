@@ -1,0 +1,160 @@
+/* Kiln Fire Full: Kiln colours on top of Kiri:Moto's own (it builds every
+   accent from --blue-* and --main-color), plus the Kiln panel and the
+   export dialog's send section. Kiri:Moto's theme switch sets
+   html[data-theme]; app/style.css has the same tokens for the phone page.
+   Light: accent #41658C on Nord snow. Dark: frost #88C0D0 on #2E3440. */
+
+:root {
+    --kiln-accent: #41658C;
+    --kiln-on-accent: #FFFFFF;
+    --kiln-fg: #2E3440;
+    --kiln-muted: #4C566A;
+    --kiln-card: #FFFFFF;
+    --kiln-raised: #E5E9F0;
+    --kiln-line: #D8DEE9;
+    --kiln-ok: #3E6B2E;
+    --kiln-warn: #7A5300;
+    --appname-blue: #41658C;
+    --menu-active-bg: rgba(65,101,140,0.3);
+    --ui-option-selected-bg: #41658C;
+    --ui-button-hover-bg: #41658C;
+    --main-color: #41658C;
+    --main-color-hover: #36557A;
+    --highlight: rgba(65,101,140,0.3);
+    --header: rgba(65,101,140,0.45);
+    --row-hover: rgba(65,101,140,0.18);
+    --blue-00: #2E3440;
+    --blue-0: #3B4252;
+    --blue-1: #41658C;
+    --blue-2: #6E8DAF;
+    --blue-3: #B8C7D9;
+    --blue-4: #D8DEE9;
+    --blue-5: #E5E9F0;
+    --blue-6: #ECEFF4;
+    --slide-bg: rgba(184,199,217,0.5);
+}
+:root[data-theme="dark"] {
+    --kiln-accent: #88C0D0;
+    --kiln-on-accent: #2E3440;
+    --kiln-fg: #ECEFF4;
+    --kiln-muted: #D8DEE9;
+    --kiln-card: #3B4252;
+    --kiln-raised: #434C5E;
+    --kiln-line: #4C566A;
+    --kiln-ok: #A3BE8C;
+    --kiln-warn: #EBCB8B;
+    --appname-blue: #88C0D0;
+    --menubar-back: #2E3440;
+    --menu-active-bg: rgba(136,192,208,0.35);
+    --ui-option-selected-bg: #5E81AC;
+    --ui-button-hover-bg: #88C0D0;
+    --ui-button-hover-fg: #2E3440;
+    --ui-dialog-bg: rgba(59,66,82,0.92);
+    --main-color: #5E81AC;
+    --main-color-hover: #88C0D0;
+    --highlight: rgba(136,192,208,0.35);
+    --header: rgba(94,129,172,0.5);
+    --row-hover: rgba(136,192,208,0.2);
+    --blue-00: #2E3440;
+    --blue-0: #3B4252;
+    --blue-1: #4C6A8C;
+    --blue-2: #88C0D0;
+    --blue-3: #A9CFDC;
+    --blue-4: #434C5E;
+    --blue-5: #3B4252;
+    --blue-6: #2E3440;
+}
+:root[data-theme="dark"] .mdialog,
+:root[data-theme="dark"] .mod-print,
+:root[data-theme="dark"] .mod-print .header label,
+:root[data-theme="dark"] #menubar.content { background-color: #2E3440; }
+:root[data-theme="dark"] button:not([disabled]):hover { color: #2E3440; }
+
+/* name in the menu bar */
+.menubar-appname.kiln-brand { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+.menubar-appname.kiln-brand img { width: 20px; height: 20px; }
+.kiln-tag {
+    font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+    padding: 1px 5px; border-radius: 999px; border: 1px solid currentColor; opacity: .85;
+}
+
+/* the Kiln panel (left settings column) */
+#kiln-panel summary { cursor: pointer; }
+#kiln-panel summary a { text-transform: none; }
+#kiln-panel .kiln-body *, #kiln-output * { text-transform: none; }
+#kiln-panel .kiln-body { display: flex; flex-direction: column; gap: 5px; padding: 6px 7px 8px; font-size: 13px; }
+.kiln-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.kiln-pill { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--kiln-line); }
+.kiln-pill.ok { color: var(--kiln-ok); border-color: currentColor; }
+.kiln-pill.busy { color: var(--kiln-warn); border-color: currentColor; }
+.kiln-note { font-size: 12px; color: var(--kiln-muted); line-height: 1.35; }
+.kiln-note.warn { color: var(--kiln-warn); }
+.kiln-sub { font-size: 12px; font-weight: 600; margin-top: 3px; }
+.kiln-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; }
+.kiln-slot { display: flex; gap: 5px; align-items: center; font-size: 12px; white-space: nowrap; overflow: hidden; }
+.kiln-slot.empty { opacity: .6; }
+.kiln-sw {
+    flex: none; width: 12px; height: 12px; border-radius: 50%;
+    border: 1px solid var(--kiln-muted); box-sizing: border-box;
+}
+.kiln-map { display: flex; flex-direction: column; gap: 3px; }
+.kiln-maprow { display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; }
+.kiln-maprow select { flex: 1; min-width: 0; font-size: 12px; }
+/* :root[data-app] body: above Kiri:Moto's own button colours (theme.css) */
+:root[data-app="kiri"] body button.kiln-primary {
+    justify-content: center; font-weight: 600; text-transform: none;
+    background-color: var(--kiln-accent); color: var(--kiln-on-accent); border-color: var(--kiln-accent);
+}
+#kiln-go { margin-top: 4px; padding: 5px 8px; }
+:root[data-app="kiri"] body button.kiln-primary:not([disabled]):hover { background-color: var(--main-color-hover); color: var(--kiln-on-accent); }
+:root[data-app="kiri"] body button.kiln-primary[disabled] { opacity: .5; }
+a.kiln-link, a.kiln-link:visited, a.kiln-webui, a.kiln-webui:visited,
+.kiln-credit a, .kiln-credit a:visited { color: var(--kiln-accent); text-decoration: underline; text-underline-offset: 2px; }
+.kiln-credit { display: block; font-size: 11px; color: var(--kiln-muted); }
+.kiln-credit a { display: inline; }
+
+/* export dialog */
+#kiln-output .kiln-box { padding: 6px; }
+#kiln-output button { justify-content: center; text-transform: none; }
+a.kiln-webui {
+    align-self: flex-start; font-weight: 600; text-decoration: none;
+    padding: 4px 12px; border-radius: 999px; border: 1px solid var(--kiln-accent);
+}
+a.kiln-webui[hidden] { display: none; }
+/* the generic OctoPrint / Moonraker host form and the Bambu section are
+   not needed for this printer */
+body.kiln-device #send-remote-head,
+body.kiln-device #send-remote-print,
+body.kiln-device #bambu-output { display: none !important; }
+
+/* narrow screens: Kiri:Moto's settings are a slide-out drawer there */
+#kiln-fab { display: none; }
+@media (max-width: 799px) {
+    body.kiln-device #kiln-fab {
+        display: flex; position: fixed; right: 12px; bottom: 64px; z-index: 50;
+        padding: 10px 16px; border-radius: 999px; font-size: 15px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+    }
+    .menubar-appname.kiln-brand { padding-left: 8px; padding-right: 8px; }
+    /* Kiri:Moto's export dialog is wider than a phone: stack its two boxes */
+    #mod-x-any { max-width: calc(100vw - 12px); box-sizing: border-box; padding: 8px; }
+    #mod-x-any > .f-row:first-child { flex-direction: column; }
+    #mod-x-any input { min-width: 0; width: 8em; }
+}
+
+/* Splash while Kiri:Moto loads: the Kiln Fire icon, name and credit */
+#curtain { background: #2E3440 !important; color: #ECEFF4 !important; display: flex; align-items: center; justify-content: center;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important; }
+#curtain #loading { display: none !important; }
+.kf-splash { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.kf-logo { width: 112px; height: 112px; border-radius: 24px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+.kf-name { font-size: 30px; font-weight: 800; letter-spacing: .3px; margin-top: 8px; }
+.kf-name { display: flex !important; flex-direction: row !important; align-items: center; gap: 10px; line-height: 1.1; }
+.kf-name span { display: inline-block !important; font-size: 13px !important; font-weight: 700; line-height: 1 !important;
+  color: #88C0D0; border: 1.5px solid #88C0D0; border-radius: 999px; padding: 4px 10px !important; margin: 0 !important; }
+.kf-load { display: flex !important; flex-direction: column !important; align-items: center; color: #D8DEE9; font-size: 16px; }
+.kf-load::after { content: ""; display: block; width: 140px; height: 4px; margin: 12px auto 0; border-radius: 2px;
+  background: linear-gradient(90deg, #88C0D0 0 30%, #434C5E 30% 100%) ; background-size: 200% 100%;
+  animation: kf-bar 1.2s linear infinite; }
+@keyframes kf-bar { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.kf-by { color: #D8DEE9; font-size: 13px; margin-top: 18px; opacity: .85; }
