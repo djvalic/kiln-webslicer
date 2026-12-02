@@ -61,8 +61,14 @@ then `ENABLE_PLUGIN NAME=webslicer ROOT=1` in the console.
 It asks for root once (`ROOT=1`): its root script adds an nginx server for
 the page on port **8484** (another port: `settings.cfg`). Then open
 `http://<printer address>:8484/` on your phone, on the same network.
-`WEBSLICER` in the console prints the link. Updates come through Fluidd's
-and Mainsail's update panel.
+
+**From Fluidd or Mainsail:**
+- **Mainsail:** **Kiln Fire** in the menu on the left opens it in a new tab.
+- **Fluidd** (no custom menu entries): the **WEBSLICER** button in the
+  macro panel, or `WEBSLICER` in the console, prints the links with your
+  printer's address.
+
+Updates come through Fluidd's and Mainsail's update panel.
 
 ## Using it
 
@@ -127,7 +133,9 @@ setting it:
 
 Kiln Fire uses only what any Kiln OS plugin can use: Moonraker's public
 API (its file upload, database and `lane_data`), the public `IFS_MAP_TOOL`
-macro, and a root script (plugin API 1.6) for its nginx server. Nothing in
+macro, a small Moonraker component (plugin API 1.3:
+`moonraker/components/webslicer.py`, the Mainsail menu entry and the
+`WEBSLICER` links) and a root script (plugin API 1.6) for its nginx server. Nothing in
 Kiln OS was added for it.
 
 `www/` is built from Kiri:Moto (tag in `tools/KIRI_VERSION`, with the

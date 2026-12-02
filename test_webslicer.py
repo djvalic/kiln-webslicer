@@ -65,6 +65,29 @@ check("PRINT_START BED={bed_temp} EXTRUDER={temp} TOOL={tool}" in prof and "'PRI
 check("outputFillMult: mult" in prof and "1.15" in prof, "flow multiplier set once (Kiri double fill flow)")
 check("IFS_MAP_TOOL TOOL=" in read("app", "finish.js"), "files get the IFS slot map")
 
+# Moonraker part: Mainsail menu entry, port, link page
+import importlib.util, tempfile
+spec = importlib.util.spec_from_file_location("ws", os.path.join(HERE, "moonraker", "components", "webslicer.py"))
+ws = importlib.util.module_from_spec(spec); spec.loader.exec_module(ws)
+check(ws.read_port(HERE) == int(port.group(1)), "component reads settings.cfg's port")
+with tempfile.TemporaryDirectory() as d:
+    open(os.path.join(d, "settings.cfg"), "w").write("port = 7125\n")
+    check(ws.read_port(d) == 8484, "a taken port falls back to 8484")
+    open(os.path.join(d, "settings.cfg"), "w").write("port = 99; rm -rf /\n")
+    check(ws.read_port(d) == 8484, "a non-number port falls back to 8484")
+with tempfile.TemporaryDirectory() as d:
+    check(ws.navi_add(d) == "added" and ws.navi_add(d) == "present", "Mainsail entry added once")
+    nav = json.load(open(ws.navi_path(d)))
+    check(len(nav) == 1 and nav[0]["href"] == "/server/webslicer/open", "entry opens /server/webslicer/open")
+    other = {"title": "Mine", "href": "/x"}
+    json.dump([other] + nav, open(ws.navi_path(d), "w"))
+    check(ws.navi_remove(d) == "removed" and json.load(open(ws.navi_path(d))) == [other], "removal keeps other entries")
+    open(ws.navi_path(d), "w").write("{not a list")
+    check(ws.navi_add(d).startswith("skipped"), "a broken navi.json is left alone")
+check("%d" in ws.OPEN_PAGE and "location.hostname" in ws.OPEN_PAGE, "link page forwards to the same host")
+check('action_call_remote_method("webslicer_link")' in read("plugin.cfg"), "WEBSLICER asks for the links")
+check("[webslicer]" in read("moonraker.conf"), "moonraker.conf loads the component")
+
 # nothing private in what gets published
 private = re.compile(r"\b(192\.168|10\.\d+\.\d+|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+|gmail\.com")
 bad = []
