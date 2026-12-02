@@ -41,19 +41,28 @@ upload, like any slicer.
 
 ## Install
 
-From the Kiln OS plugin catalog (Fluidd or Mainsail: **Plugins**, or the
-touch screen: Settings > Plugins), or in the console:
+**From the Kiln OS plugin catalog** (from Kiln OS v1.2.0-rc5): on the touch
+screen, Settings > Plugins, Install; or in the console (Fluidd, Mainsail):
 
 ```
-INSTALL_PLUGIN URL=https://github.com/djvalic/kiln-webslicer.git ENABLE=1 ROOT=1
+INSTALL_PLUGIN NAME=webslicer ENABLE=1 ROOT=1
 ```
+
+**On an older Kiln OS** (v1.0.0 and later), clone it once by hand over
+SSH, as user `klipper` so Fluidd and Mainsail can update it:
+
+```
+cd /data/ad5x/plugins
+su klipper -s /bin/sh -c 'git clone https://github.com/djvalic/kiln-webslicer.git webslicer'
+```
+
+then `ENABLE_PLUGIN NAME=webslicer ROOT=1` in the console.
 
 It asks for root once (`ROOT=1`): its root script adds an nginx server for
 the page on port **8484** (another port: `settings.cfg`). Then open
 `http://<printer address>:8484/` on your phone, on the same network.
-`WEBSLICER` in the console prints the link.
-
-Needs Kiln OS with plugin API 1.6 or newer (v1.0.0 and later).
+`WEBSLICER` in the console prints the link. Updates come through Fluidd's
+and Mainsail's update panel.
 
 ## Using it
 
