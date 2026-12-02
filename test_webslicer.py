@@ -87,6 +87,7 @@ with tempfile.TemporaryDirectory() as d:
 check("%d" in ws.OPEN_PAGE and "location.hostname" in ws.OPEN_PAGE, "link page forwards to the same host")
 check('action_call_remote_method("webslicer_link")' in read("plugin.cfg"), "WEBSLICER asks for the links")
 check("[webslicer]" in read("moonraker.conf"), "moonraker.conf loads the component")
+check("navi_remove.py" in read("root", "uninstall.sh") and os.access(os.path.join(HERE, "root", "navi_remove.py"), os.X_OK), "uninstall.sh takes the Mainsail entry out")
 
 # nothing private in what gets published
 private = re.compile(r"\b(192\.168|10\.\d+\.\d+|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+|gmail\.com")

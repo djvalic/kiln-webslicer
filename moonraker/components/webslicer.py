@@ -10,7 +10,8 @@
 #   Remote method webslicer_link (the WEBSLICER macro): Kiln Fire's links
 #                                in the console, one per printer address
 #   Mainsail: an entry "Kiln Fire" in .theme/navi.json (config folder),
-#   added when this part starts, taken out when the plugin is switched off.
+#   added when this part starts, taken out when the plugin is switched off
+#   (here, and by root/uninstall.sh, which always runs then).
 #   Fluidd has no custom menu entries; its macro panel has WEBSLICER.
 #
 # Option in [webslicer]: mainsail_menu: False leaves Mainsail's menu alone.
@@ -180,6 +181,8 @@ class WebSlicer:
     async def close(self) -> None:
         # Switched off (DISABLE_PLUGIN edits plugins.cfg, then Moonraker
         # restarts): the Mainsail entry goes with it. A restart keeps it.
+        # Kiln OS may stop Moonraker without calling close(); then
+        # root/uninstall.sh (navi_remove.py) takes the entry out.
         try:
             if plugin_enabled(self.config_dir) is False:
                 logging.info("webslicer: plugin off, Mainsail menu %s",
