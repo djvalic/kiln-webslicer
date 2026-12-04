@@ -89,6 +89,40 @@ check('action_call_remote_method("webslicer_link")' in read("plugin.cfg"), "WEBS
 check("[webslicer]" in read("moonraker.conf"), "moonraker.conf loads the component")
 check("navi_remove.py" in read("root", "uninstall.sh") and os.access(os.path.join(HERE, "root", "navi_remove.py"), os.X_OK), "uninstall.sh takes the Mainsail entry out")
 
+# Kiln Edge hand-over (app/edge.js): the bundled test model only, the
+# tuned values read from Moonraker's database, used for the tuned slot
+import struct
+for f in ("edge.js", "edge-benchmark.stl"):
+    check(os.path.isfile(os.path.join(HERE, "www", f)), f"www/{f} is there")
+edge = read("app", "edge.js")
+check("'edge-benchmark': { file: '/edge-benchmark.stl'" in edge and "MODELS[model] ? model : null" in edge,
+      "hand-over opens only the bundled model, never a path from the address")
+check("namespace=kiln_edge&key=${encodeURIComponent(key)}" in edge, "Kiln Edge's record read from Moonraker's database")
+check("[^.]{1,200}" in edge, "a record key with a dot is refused (Moonraker reads it as a nesting)")
+app = read("app", "app.js")
+check("withEdge(state.tune, ev, slot.material, state.nozzle)" in app and "edgeSlot(slot, ev)" in app,
+      "sliced with Kiln Edge's values on top of Tune's")
+check("state.slot !== state.edge.slot" in app, "Kiln Edge's values only for the slot it tuned")
+check('cp "$here"/app/*.{html,js,css,svg,json,png,stl}' in read("tools", "build-www.sh"), "build-www.sh copies the test model")
+stl = open(os.path.join(HERE, "app", "edge-benchmark.stl"), "rb").read()
+n = struct.unpack("<I", stl[80:84])[0]
+check(len(stl) == 84 + 50 * n, "test model is a binary STL")
+tris = [struct.unpack("<9f", stl[84 + i * 50 + 12:84 + i * 50 + 48]) for i in range(n)]
+edges = {}
+for t in tris:
+    pts = [t[0:3], t[3:6], t[6:9]]
+    for i in range(3):
+        edges[(pts[i], pts[(i + 1) % 3])] = edges.get((pts[i], pts[(i + 1) % 3]), 0) + 1
+check(all(edges.get((b, a)) == c for (a, b), c in edges.items()), "test model is closed")
+vol = sum(a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])
+          for a, b, c in ([t[0:3], t[3:6], t[6:9]] for t in tris)) / 6
+check(vol > 0, "test model faces outwards")
+xs = [v for t in tris for v in t[0::3]]; zs = [v for t in tris for v in t[2::3]]
+check(min(zs) == 0 and max(xs) - min(xs) < 60 and max(zs) < 60, "test model sits on the bed and is small")
+gen = subprocess.run([sys.executable, os.path.join(HERE, "tools", "make-edge-benchmark.py"), "/dev/stdout"],
+                     capture_output=True).stdout
+check(gen.startswith(stl), "test model is what tools/make-edge-benchmark.py makes")
+
 # nothing private in what gets published
 private = re.compile(r"\b(192\.168|10\.\d+\.\d+|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+|gmail\.com")
 bad = []

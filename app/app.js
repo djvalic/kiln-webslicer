@@ -8,12 +8,14 @@ import { parseSTL, transform, bounds, toBinarySTL, draw } from './model.js';
 import { BED } from './profile.js';
 import { loadTune, saveTune, openTune, isTuned } from './tune.js';
 import { finishGcode, IDLE, webUi, readSlots, readNozzle, uploadGcode } from './finish.js';
+import { MODELS, parseHandover, edgeValues, withEdge, edgeSlot, describe, readEdge } from './edge.js';
 
 const $ = id => document.getElementById(id);
 const state = {
     name: '', raw: null, v: null, turns: { x: 0, y: 0, z: 0 }, scale: 1,
     nozzle: null, slots: [], slot: null, quality: 'normal', infill: 15, supports: false, brim: false,
     gcode: null, printer: 'unknown', busy: false, tune: {},
+    edge: null,   // Kiln Edge hand-over: { slot, record } (edge.js)
 };
 
 // ---------- printer (Moonraker) ----------
@@ -120,15 +122,7 @@ $('file').onchange = async e => {
     if (!f) return;
     $('file-label').textContent = 'Reading…';
     try {
-        state.raw = parseSTL(await f.arrayBuffer());
-        state.name = f.name.replace(/\.[^.]*$/, '');
-        state.turns = { x: 0, y: 0, z: 0 };
-        state.scale = 1;
-        $('scale').value = 100;
-        $('model').hidden = false;
-        $('file-label').textContent = f.name + ' (tap to change)';
-        invalidate();
-        redraw();
+        showModel(parseSTL(await f.arrayBuffer()), f.name);
     } catch (err) {
         state.raw = null;
         $('model').hidden = true;
@@ -136,6 +130,18 @@ $('file').onchange = async e => {
         status(err.message, true);
     }
 };
+
+function showModel(raw, fileName) {
+    state.raw = raw;
+    state.name = fileName.replace(/\.[^.]*$/, '');
+    state.turns = { x: 0, y: 0, z: 0 };
+    state.scale = 1;
+    $('scale').value = 100;
+    $('model').hidden = false;
+    $('file-label').textContent = fileName + ' (tap to change)';
+    invalidate();
+    redraw();
+}
 
 document.querySelectorAll('[data-turn]').forEach(b => b.onclick = () => {
     state.turns[b.dataset.turn]++;
@@ -226,9 +232,18 @@ function progress(frac) {
     $('progress').hidden = frac == null;
     $('progress').firstElementChild.style.width = Math.round((frac || 0) * 100) + '%';
 }
+// Kiln Edge's values for this job: only for the slot it tuned, and only
+// for the nozzle size it tuned with.
+function edgeNow() {
+    if (!state.edge || state.slot !== state.edge.slot || !state.nozzle) return null;
+    return edgeValues(state.edge.record, state.nozzle);
+}
 function showTuned() {
     const s = state.slots[state.slot - 1];
     $('tuned').hidden = !(state.nozzle && isTuned(state.tune, state.nozzle, state.quality, s?.material));
+    const v = edgeNow();
+    $('edge-note').hidden = !v;
+    $('edge-note').textContent = v ? `Using Kiln Edge's values for this filament: ${describe(v)}.` : '';
 }
 function invalidate() {
     showTuned();
@@ -259,8 +274,11 @@ $('slice').onclick = async () => {
             const u = msg.slice?.update ?? msg.prepare?.update;
             if (typeof u === 'number') progress(phase === 'slice' ? 0.05 + u * 0.55 : 0.6 + u * 0.35);
         });
+        const ev = edgeNow();
         engine.setMode('FDM').setDevice(deviceFor(state.nozzle))
-              .setProcess(makeProcess({ tune: state.tune, nozzle: state.nozzle, quality: state.quality, infill: state.infill, supports: state.supports, brim: state.brim, slot }));
+              .setProcess(makeProcess({ tune: withEdge(state.tune, ev, slot.material, state.nozzle), nozzle: state.nozzle,
+                                        quality: state.quality, infill: state.infill, supports: state.supports, brim: state.brim,
+                                        slot: edgeSlot(slot, ev) }));
         await engine.parse(toBinarySTL(state.v));
         await engine.slice();
         phase = 'prepare'; status('Planning the paths…');
@@ -290,7 +308,7 @@ function finish(raw, slot) {
     });
     return finishGcode(raw, {
         thumbs, slots: { 0: slot.n },
-        comment: `nozzle ${state.nozzle} mm${isTuned(state.tune, state.nozzle, state.quality, slot.material) ? ' (tuned)' : ''}, slot ${slot.n} ${slot.material} ${slot.color}, ${QUALITY_LABEL[state.quality]}, infill ${state.infill}%` +
+        comment: `nozzle ${state.nozzle} mm${isTuned(state.tune, state.nozzle, state.quality, slot.material) ? ' (tuned)' : ''}${edgeNow() ? ' (Kiln Edge)' : ''}, slot ${slot.n} ${slot.material} ${slot.color}, ${QUALITY_LABEL[state.quality]}, infill ${state.infill}%` +
             `${state.supports ? ', supports' : ''}${state.brim ? ', brim' : ''}`,
     });
 }
@@ -354,6 +372,28 @@ $('tune-open').onclick = () => {
     openTune({ tune: state.tune, nozzle: state.nozzle, quality: state.quality, material: s?.material,
                onSaved: t => { state.tune = { ...t, defaults: state.tune?.defaults ?? t.defaults }; invalidate(); } });
 };
+// Opened from Kiln Edge: its slot, its test model, its values (edge.js).
+async function handover() {
+    const h = parseHandover(location.search);
+    if (!h) return;
+    if (h.slot) state.slot = h.slot;
+    if (h.key && h.slot) {
+        try {
+            const record = await readEdge(h.key);
+            if (record) state.edge = { slot: h.slot, record };
+        } catch (e) { status(e.message, true); }
+    }
+    if (h.model) {
+        const m = MODELS[h.model];
+        try {
+            const r = await fetch(m.file);
+            if (!r.ok) throw new Error(`${m.file}: HTTP ${r.status}`);
+            showModel(parseSTL(await r.arrayBuffer()), m.name + '.stl');
+        } catch (e) { status('Could not open the test model: ' + e.message, true); }
+    }
+    showTuned();
+}
+handover();
 loadTune().then(t => { state.tune = t; applyDefaults(t.defaults); showTuned(); }).catch(e => status('Could not read the tuned values: ' + e.message, true));
 refreshPrinter();
 loadNozzle();

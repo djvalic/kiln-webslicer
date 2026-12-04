@@ -39,7 +39,7 @@ cp "$K/node_modules/three/LICENSE" "$W/licenses/three.txt"
 # test pages we don't need
 rm -f "$W/kiri/gyroid-test.html" "$W/kiri/cxdlp.html"
 # our page
-cp "$here"/app/*.{html,js,css,svg,json,png} "$W/"
+cp "$here"/app/*.{html,js,css,svg,json,png,stl} "$W/"
 # Kiln Fire Full: our Kiri:Moto add-on (self.kiri.load) and colours in the
 # full page. Our module goes after Kiri:Moto's main script (module scripts
 # run in document order, and kiri.load must exist), our stylesheet after

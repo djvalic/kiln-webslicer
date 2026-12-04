@@ -98,6 +98,17 @@ The printer must be idle for **Send and print**; Send only works any time.
 An empty field uses Kiln's value (shown in it). Values outside the safe
 range are refused. **Reset** puts a group back to Kiln's values.
 
+### From Kiln Edge
+
+The Kiln Edge plugin (filament tuning) links here after a tuning, with
+`?model=edge-benchmark&slot=<1-4>&edge=<key>`. Kiln Fire then opens with
+its own small test model (a bridge, a 45° overhang and sharp corners;
+`tools/make-edge-benchmark.py` draws it), the tuned slot picked, and Kiln
+Edge's values for that filament and nozzle size on top of Tune's: nozzle
+temperature, flow, retraction and maximum flow. A line under the nozzle
+size says so. Nothing is saved by this; Kiln Edge can write the values
+into Tune itself. Without Kiln Edge, Kiln Fire works as before.
+
 ### Add it to the home screen
 
 - **iPhone (Safari):** Share, **Add to Home Screen**.
