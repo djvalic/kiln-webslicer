@@ -1,0 +1,100 @@
+diff --git a/src/kiri/run/engine.js b/src/kiri/run/engine.js
+index 512d2b7..ae2a0ad 100644
+--- a/src/kiri/run/engine.js
++++ b/src/kiri/run/engine.js
+@@ -7,7 +7,7 @@ import { api } from '../app/api.js';
+ import { conf } from '../app/conf/defaults.js';
+ import { client } from '../app/workers.js';
+ import { load } from '../../load/file.js';
+-import { newWidget } from '../app/widget.js';
++import { newWidget, Widget } from '../app/widget.js';
+ 
+ class Engine {
+     constructor({ workURL, poolURL } = {}) {
+@@ -56,7 +56,44 @@ class Engine {
+         return api.settings.export({ engine: this.settings });
+     }
+ 
++    /**
++     * Load several parts as one group (kept in place relative to each
++     * other, the group centered as one): parts = [{ vertices, extruder }],
++     * vertices a Float32Array of unrolled triangles, extruder the tool index.
++     * parse() and load() go back to one part.
++     */
++    parseParts(parts) {
++        this.release();
++        const group = [];
++        this.widgets = parts.map(({ vertices, extruder }) => {
++            const widget = newWidget(undefined, group).loadVertices(vertices);
++            widget.anno.extruder = extruder || 0;
++            return widget;
++        });
++        this.widget = this.widgets[0];
++        this.widget.center();
++        this.settings.widget = {};
++        for (const widget of this.widgets) {
++            this.settings.widget[widget.id] = { extruder: widget.anno.extruder };
++        }
++        this.listener({ parsed: parts.length });
++        return this;
++    }
++
++    // drop the last parts (Kiri keeps every widget group in a list)
++    release() {
++        for (const widget of this.widgets || [this.widget]) {
++            Widget.Groups.remove(widget);
++        }
++        this.widgets = null;
++    }
++
+     parse(data) {
++        if (this.widgets) {
++            this.release();
++            this.widget = newWidget();
++            this.settings.widget = { [this.widget.id]: {} };
++        }
+         return new Promise((accept, reject) => {
+             try {
+                 let vertices = new load.STL().parse(data);
+@@ -177,21 +214,30 @@ class Engine {
+     }
+ 
+     slice() {
++        const widgets = this.widgets || [this.widget];
+         return new Promise((accept, reject) => {
+             client.clear();
+-            client.sync([this.widget]);
++            client.sync(widgets);
+             client.rotate(this.settings);
+-            client.slicePre(this.settings, () => {});
+-            client.slice(this.settings, this.widget, msg => {
+-                this.listener({ slice: msg });
+-                if (msg.error) {
+-                    reject(msg.error);
++            // like the app: slicePre, every widget in turn, slicePost once
++            const next = index => {
++                if (index >= widgets.length) {
++                    client.slicePost(this.settings, () => accept(this));
++                    return;
+                 }
+-                if (msg.done) {
+-                    accept(this);
+-                    client.slicePost(this.settings, () => {});
+-                }
+-            });
++                client.slice(this.settings, widgets[index], msg => {
++                    if (typeof msg.update === 'number') {
++                        msg = { ...msg, update: (index + msg.update) / widgets.length };
++                    }
++                    this.listener({ slice: msg });
++                    if (msg.error) {
++                        reject(msg.error);
++                    } else if (msg.done) {
++                        next(index + 1);
++                    }
++                });
++            };
++            client.slicePre(this.settings, () => next(0));
+         });
+     }
+ 

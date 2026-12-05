@@ -27,9 +27,10 @@
   <section class="card" id="step-model">
     <h2><span class="num">1</span> Model</h2>
     <label class="pick">
-      <input type="file" id="file" accept=".stl,model/stl,application/sla,application/octet-stream">
-      <span id="file-label">Choose an STL file</span>
+      <input type="file" id="file" accept=".stl,.3mf,model/stl,model/3mf,application/sla,application/vnd.ms-package.3dmanufacturing-3dmodel+xml,application/octet-stream">
+      <span id="file-label">Choose an STL or 3MF file</span>
     </label>
+    <div id="plates" class="plates" hidden></div>
     <div id="model" hidden>
       <canvas id="preview" width="600" height="420"></canvas>
       <p id="dims" class="muted"></p>
@@ -52,6 +53,7 @@
 
   <section class="card" id="step-filament">
     <h2><span class="num">2</span> Filament</h2>
+    <div id="fmap" class="fmap" hidden></div>
     <div id="slots" class="slots"><p class="muted">Reading the IFS slots…</p></div>
   </section>
 

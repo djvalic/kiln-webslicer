@@ -133,6 +133,24 @@ button.primary:disabled { background: var(--raised); color: var(--muted); border
   border-radius: 50%; background: var(--accent-fill); color: var(--on-accent); font-size: 14px; font-weight: 800; }
 .slot:disabled .sw { background: transparent !important; box-shadow: none; border: 2px dashed var(--line-strong); }
 
+/* 3MF plates: the file's own plate pictures, tap one to load it */
+.plates { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--gap); margin: 10px 0; }
+.plate { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; min-height: 52px;
+  background: var(--card); border: 1px solid var(--line-strong); }
+.plate img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 6px; background: var(--preview); }
+.plate span { font-size: 13px; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.plate[aria-pressed="true"] { border: 2px solid var(--accent); padding: 5px; background: var(--selected); }
+
+/* File colours to IFS slots: one row per colour the plate uses */
+.fmap { display: grid; gap: 12px; margin-bottom: 12px; }
+.fmap-row { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; }
+.fmap-row .sw { width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--line-strong); }
+.fmap-row .what { font-size: 14px; color: var(--muted); }
+.fmap-row .what b { color: var(--fg); }
+.fmap-row .seg { grid-column: 1 / -1; margin: 0; }
+.fmap-row .seg button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; }
+.fmap-row .seg i { width: 16px; height: 16px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px var(--line-strong); }
+
 /* Segmented choices: selected = filled (a shape and luminance change, not a hue change) */
 .seg { display: flex; gap: var(--gap); flex-wrap: wrap; margin-bottom: 8px; }
 .seg button { flex: 1 1 0; white-space: nowrap; padding: 8px 4px; min-width: 56px; min-height: 52px; }

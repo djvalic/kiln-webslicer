@@ -9,6 +9,7 @@ import { BED } from './profile.js';
 import { loadTune, saveTune, openTune, isTuned } from './tune.js';
 import { finishGcode, IDLE, webUi, readSlots, readNozzle, uploadGcode } from './finish.js';
 import { MODELS, parseHandover, edgeValues, withEdge, edgeSlot, describe, readEdge } from './edge.js';
+import { autoMap } from './colours.js';
 
 const $ = id => document.getElementById(id);
 const state = {
@@ -16,6 +17,9 @@ const state = {
     nozzle: null, slots: [], slot: null, quality: 'normal', infill: 15, supports: false, brim: false,
     gcode: null, printer: 'unknown', busy: false, tune: {},
     edge: null,   // Kiln Edge hand-over: { slot, record } (edge.js)
+    // a 3MF: the project (threemf.js), the plate shown, its parts in the
+    // order of raw ({ name, filament, tris }) and file filament -> IFS slot
+    proj: null, plate: 0, parts: null, fmap: {},
 };
 
 // ---------- printer (Moonraker) ----------
@@ -65,11 +69,18 @@ async function loadSlots() {
         const first = state.slots.find(s => s.material);
         state.slot = first ? first.n : null;
     }
+    if (state.parts && usedFilaments().some(f => !state.slots[(state.fmap[f.index] || 0) - 1]?.material)) {
+        mapColours();
+        redraw();
+        invalidate();
+    }
     renderSlots();
 }
 
 function renderSlots() {
+    renderColourMap();
     const box = $('slots');
+    box.hidden = multi();
     box.innerHTML = '';
     for (const s of state.slots) {
         const b = document.createElement('button');
@@ -86,7 +97,12 @@ function renderSlots() {
         sub.textContent = s.material ? (s.name || s.color) + (s.nozzle_temp ? ` · ${s.nozzle_temp} °C` : '') : 'empty';
         t.append(title, sub);
         b.append(sw, t);
-        b.onclick = () => { state.slot = s.n; renderSlots(); redraw(); invalidate(); };
+        b.onclick = () => {
+            state.slot = s.n;
+            // a one-colour 3MF follows the slot picked here
+            for (const f of usedFilaments()) state.fmap[f.index] = s.n;
+            renderSlots(); redraw(); invalidate();
+        };
         box.append(b);
     }
     if (!state.slots.some(s => s.material)) {
@@ -98,7 +114,88 @@ function renderSlots() {
     updateButtons();
 }
 
+// ---------- 3MF colours ----------
+// The file's filaments the current plate uses: [{ index, color, type, tris }]
+function usedFilaments() {
+    if (!state.parts) return [];
+    const by = new Map();
+    for (const p of state.parts) {
+        const f = state.proj.filaments[p.filament - 1] || {};
+        const u = by.get(p.filament) || { index: p.filament, color: f.color || '#C8C8C8', type: f.type || '', tris: 0 };
+        u.tris += p.tris;
+        by.set(p.filament, u);
+    }
+    return [...by.values()].sort((a, b) => a.index - b.index);
+}
+// more than one colour on this plate: one IFS slot per file colour
+function multi() {
+    return usedFilaments().length > 1;
+}
+function mapColours() {
+    state.fmap = autoMap(usedFilaments(), state.slots);
+    const used = usedFilaments();
+    if (used.length === 1 && state.fmap[used[0].index]) state.slot = state.fmap[used[0].index];
+}
+function colourOfSlot(n) {
+    const s = state.slots[n - 1];
+    return (s && /^#[0-9a-f]{6}$/i.test(s.color)) ? s.color : '#c8c8c8';
+}
+// the IFS slots this job uses, in tool order (tool = slot - 1)
+function slotsUsed() {
+    if (!multi()) return state.slot ? [state.slot] : [];
+    return [...new Set(usedFilaments().map(f => state.fmap[f.index]).filter(Boolean))].sort((a, b) => a - b);
+}
+// the slot that sets the profile's material values: the biggest colour
+function mainSlot() {
+    if (!multi()) return state.slots[state.slot - 1];
+    const big = usedFilaments().reduce((a, b) => b.tris > a.tris ? b : a);
+    return state.slots[state.fmap[big.index] - 1];
+}
+function renderColourMap() {
+    const box = $('fmap');
+    box.hidden = !multi();
+    if (box.hidden) { box.replaceChildren(); return; }
+    const loaded = state.slots.filter(s => s.material);
+    box.replaceChildren(...usedFilaments().map(f => {
+        const row = document.createElement('div');
+        row.className = 'fmap-row';
+        const sw = document.createElement('span');
+        sw.className = 'sw';
+        sw.style.background = f.color;
+        const what = document.createElement('span');
+        what.className = 'what';
+        const b = document.createElement('b');
+        b.textContent = `File colour ${f.index}`;
+        what.append(b, ` · ${f.type || 'filament'} ${f.color} → IFS slot`);
+        const seg = document.createElement('div');
+        seg.className = 'seg';
+        for (const s of loaded) {
+            const btn = document.createElement('button');
+            btn.setAttribute('aria-pressed', String(state.fmap[f.index] === s.n));
+            btn.title = `Slot ${s.n}: ${s.material} ${s.color}`;
+            const dot = document.createElement('i');
+            dot.style.background = colourOfSlot(s.n);
+            btn.append(dot, `${s.n} ${s.material}`);
+            btn.onclick = () => { state.fmap[f.index] = s.n; renderSlots(); redraw(); invalidate(); };
+            seg.append(btn);
+        }
+        row.append(sw, what, seg);
+        return row;
+    }));
+    if (!loaded.length) {
+        const p = document.createElement('p');
+        p.className = 'warn';
+        p.textContent = 'No slot has filament with a material set. Load filament first.';
+        box.append(p);
+    }
+}
+
 // ---------- model ----------
+// preview colours: one slot colour, or per part the colour of its slot
+function previewColours() {
+    if (!state.parts || !multi()) return slotColour();
+    return state.parts.map(p => [p.tris, colourOfSlot(state.fmap[p.filament])]);
+}
 function slotColour() {
     const s = state.slots[state.slot - 1];
     return (s && /^#[0-9a-f]{6}$/i.test(s.color)) ? s.color : '#c8c8c8';
@@ -113,7 +210,7 @@ function redraw() {
     const fits = b.size[0] <= BED.x - 4 && b.size[1] <= BED.y - 4 && b.size[2] <= BED.z;
     $('fit').hidden = fits;
     $('fit').textContent = fits ? '' : `Too big for the bed (${BED.x} × ${BED.y} × ${BED.z} mm). Make it smaller or turn it.`;
-    draw($('preview'), state.v, slotColour());
+    draw($('preview'), state.v, previewColours());
     updateButtons();
 }
 
@@ -122,14 +219,89 @@ $('file').onchange = async e => {
     if (!f) return;
     $('file-label').textContent = 'Reading…';
     try {
-        showModel(parseSTL(await f.arrayBuffer()), f.name);
+        const head = new Uint8Array(await f.slice(0, 4).arrayBuffer());
+        if (/\.3mf$/i.test(f.name) || (head[0] === 0x50 && head[1] === 0x4b)) {
+            await open3mf(f);
+        } else {
+            clear3mf();
+            showModel(parseSTL(await f.arrayBuffer()), f.name);
+        }
     } catch (err) {
         state.raw = null;
+        clear3mf();
         $('model').hidden = true;
-        $('file-label').textContent = 'Choose an STL file';
+        $('file-label').textContent = 'Choose an STL or 3MF file';
         status(err.message, true);
     }
 };
+
+// ---------- 3MF ----------
+function clear3mf() {
+    state.proj = null; state.parts = null; state.fmap = {};
+    $('plates').hidden = true;
+    $('plates').replaceChildren();
+    renderSlots();
+}
+// read in a worker (threemf-worker.js); progress on the bar
+function read3mfInWorker(file) {
+    return new Promise((resolve, reject) => {
+        const w = new Worker(new URL('./threemf-worker.js', import.meta.url), { type: 'module' });
+        w.onmessage = e => {
+            const d = e.data;
+            if (d.progress != null) { progress(d.progress); return; }
+            w.terminate();
+            progress(null);
+            d.error ? reject(new Error(d.error)) : resolve(d.result);
+        };
+        w.onerror = e => { w.terminate(); progress(null); reject(new Error(e.message || 'Could not read the 3MF file')); };
+        w.postMessage({ file });
+    });
+}
+async function open3mf(file) {
+    status('Reading the 3MF file…');
+    progress(0);
+    const proj = await read3mfInWorker(file);
+    if (!proj.plates.length) throw new Error('This 3MF file has no printable parts');
+    for (const p of proj.plates) {
+        p.thumbUrl = p.thumbBytes ? URL.createObjectURL(new Blob([p.thumbBytes], { type: 'image/png' })) : null;
+    }
+    state.proj = proj;
+    state.fileName = file.name;
+    status(proj.painted.length
+        ? `Painted colours aren't supported yet: ${proj.painted.slice(0, 3).join(', ')}${proj.painted.length > 3 ? '…' : ''} will print in one colour.`
+        : '', proj.painted.length > 0);
+    renderPlates();
+    showPlate(0);
+}
+function renderPlates() {
+    const box = $('plates');
+    const plates = state.proj?.plates || [];
+    box.hidden = plates.length < 2;
+    box.replaceChildren(...plates.map((p, i) => {
+        const b = document.createElement('button');
+        b.className = 'plate';
+        b.setAttribute('aria-pressed', String(state.plate === i));
+        if (p.thumbUrl) { const img = document.createElement('img'); img.src = p.thumbUrl; img.alt = ''; b.append(img); }
+        const t = document.createElement('span');
+        t.textContent = p.name;
+        b.append(t);
+        b.onclick = () => showPlate(i);
+        return b;
+    }));
+}
+function showPlate(i) {
+    const plate = state.proj.plates[i];
+    state.plate = i;
+    state.parts = plate.parts.map(p => ({ name: p.name, filament: p.filament, tris: p.vertices.length / 9 }));
+    const raw = new Float32Array(plate.parts.reduce((n, p) => n + p.vertices.length, 0));
+    let at = 0;
+    for (const p of plate.parts) { raw.set(p.vertices, at); at += p.vertices.length; }
+    mapColours();
+    renderPlates();
+    renderSlots();
+    const base = state.fileName.replace(/\.[^.]*$/, '');
+    showModel(raw, state.proj.plates.length > 1 ? `${base} - ${plate.name}.3mf` : state.fileName);
+}
 
 function showModel(raw, fileName) {
     state.raw = raw;
@@ -235,11 +407,11 @@ function progress(frac) {
 // Kiln Edge's values for this job: only for the slot it tuned, and only
 // for the nozzle size it tuned with.
 function edgeNow() {
-    if (!state.edge || state.slot !== state.edge.slot || !state.nozzle) return null;
+    if (!state.edge || multi() || state.slot !== state.edge.slot || !state.nozzle) return null;
     return edgeValues(state.edge.record, state.nozzle);
 }
 function showTuned() {
-    const s = state.slots[state.slot - 1];
+    const s = mainSlot();
     $('tuned').hidden = !(state.nozzle && isTuned(state.tune, state.nozzle, state.quality, s?.material));
     const v = edgeNow();
     $('edge-note').hidden = !v;
@@ -255,15 +427,32 @@ function invalidate() {
 }
 function updateButtons() {
     const fits = !$('fit').hidden ? false : true;
-    $('slice').disabled = state.busy || !state.v || !state.slot || !fits || state.nozzle == null;
+    const mapped = multi() ? usedFilaments().every(f => state.slots[(state.fmap[f.index] || 0) - 1]?.material) : !!state.slot;
+    $('slice').disabled = state.busy || !state.v || !mapped || !fits || state.nozzle == null;
     const canPrint = IDLE.includes(state.printer);
     $('print').disabled = state.busy || !state.gcode || !canPrint;
     $('send').disabled = state.busy || !state.gcode || state.printer === 'offline';
 }
 
 let engine = null;
+// one slot's nozzle and bed temperature (ours, never the file's)
+function slotTemps(slot) {
+    return { nozzle: slot.nozzle_temp || 210, bed: slot.bed_temp || material(slot.material).bed };
+}
+// the parts of state.v, each with its tool (slot - 1)
+function partsForEngine() {
+    const out = [];
+    let at = 0;
+    for (const p of state.parts) {
+        const n = p.tris * 9;
+        out.push({ vertices: state.v.slice(at, at + n), extruder: state.fmap[p.filament] - 1 });
+        at += n;
+    }
+    return out;
+}
 $('slice').onclick = async () => {
-    const slot = state.slots[state.slot - 1];
+    const slot = mainSlot();
+    const many = multi();
     state.busy = true; updateButtons();
     status('Slicing…'); progress(0.02);
     const t0 = performance.now();
@@ -275,11 +464,18 @@ $('slice').onclick = async () => {
             if (typeof u === 'number') progress(phase === 'slice' ? 0.05 + u * 0.55 : 0.6 + u * 0.35);
         });
         const ev = edgeNow();
-        engine.setMode('FDM').setDevice(deviceFor(state.nozzle))
+        engine.setMode('FDM').setDevice(deviceFor(state.nozzle, many ? 4 : 1))
               .setProcess(makeProcess({ tune: withEdge(state.tune, ev, slot.material, state.nozzle), nozzle: state.nozzle,
                                         quality: state.quality, infill: state.infill, supports: state.supports, brim: state.brim,
                                         slot: edgeSlot(slot, ev) }));
-        await engine.parse(toBinarySTL(state.v));
+        if (many) {
+            // the bed for the warmest-bed filament in the job
+            const bed = Math.max(...slotsUsed().map(n => slotTemps(state.slots[n - 1]).bed));
+            engine.setProcess({ outputBedTemp: bed, firstLayerBedTemp: bed });
+            engine.parseParts(partsForEngine());
+        } else {
+            await engine.parse(toBinarySTL(state.v));
+        }
         await engine.slice();
         phase = 'prepare'; status('Planning the paths…');
         await engine.prepare();
@@ -287,7 +483,9 @@ $('slice').onclick = async () => {
         const raw = await engine.export();
         state.gcode = finish(raw, slot);
         showResult(state.gcode, slot, performance.now() - t0);
-        status(`Sliced in ${((performance.now() - t0) / 1000).toFixed(1)} s.`);
+        const changes = many ? toolChanges(state.gcode) : 0;
+        status(`Sliced in ${((performance.now() - t0) / 1000).toFixed(1)} s.` +
+            (many ? ` ${changes} colour change${changes === 1 ? '' : 's'} (each is an IFS swap and purge).` : ''));
     } catch (e) {
         console.error(e);
         status('Slicing failed: ' + (e.message || e), true);
@@ -303,14 +501,31 @@ function finish(raw, slot) {
     const thumbs = [48, 300].map(px => {
         const c = document.createElement('canvas');
         c.width = c.height = px;
-        draw(c, state.v, slotColour());
+        draw(c, state.v, previewColours());
         return c;
     });
-    return finishGcode(raw, {
-        thumbs, slots: { 0: slot.n },
-        comment: `nozzle ${state.nozzle} mm${isTuned(state.tune, state.nozzle, state.quality, slot.material) ? ' (tuned)' : ''}${edgeNow() ? ' (Kiln Edge)' : ''}, slot ${slot.n} ${slot.material} ${slot.color}, ${QUALITY_LABEL[state.quality]}, infill ${state.infill}%` +
-            `${state.supports ? ', supports' : ''}${state.brim ? ', brim' : ''}`,
-    });
+    const settings = `${QUALITY_LABEL[state.quality]}, infill ${state.infill}%${state.supports ? ', supports' : ''}${state.brim ? ', brim' : ''}`;
+    const tuned = isTuned(state.tune, state.nozzle, state.quality, slot.material) ? ' (tuned)' : '';
+    if (!multi()) {
+        return finishGcode(raw, {
+            thumbs, slots: { 0: slot.n },
+            comment: `nozzle ${state.nozzle} mm${tuned}${edgeNow() ? ' (Kiln Edge)' : ''}, slot ${slot.n} ${slot.material} ${slot.color}, ${settings}`,
+        });
+    }
+    // tool t is slot t + 1; each tool its slot's temperature; PRINT_START
+    // heats for the first tool the file uses
+    const slots = {}, temps = {};
+    for (const n of slotsUsed()) { slots[n - 1] = n; temps[n - 1] = slotTemps(state.slots[n - 1]).nozzle; }
+    raw = raw.replace(/^(PRINT_START\b.*\bEXTRUDER=)\d+(.*\bTOOL=(\d+).*)$/m, (m, a, b, t) => `${a}${temps[+t] ?? ''}${b}`);
+    const list = slotsUsed().map(n => { const s = state.slots[n - 1]; return `slot ${n} ${s.material} ${s.color}`; }).join(' + ');
+    return finishGcode(raw, { thumbs, slots, temps, comment: `nozzle ${state.nozzle} mm${tuned}, ${list}, ${settings}` });
+}
+// tool changes after PRINT_START
+function toolChanges(gcode) {
+    const tools = (gcode.slice(gcode.indexOf('\nPRINT_START')).match(/^T\d+\s*$/gm) || []);
+    let n = 0, cur = +(/^PRINT_START\b.*\bTOOL=(\d+)/m.exec(gcode) || [])[1];
+    for (const t of tools) { const k = +t.slice(1); if (k !== cur) { n++; cur = k; } }
+    return n;
 }
 
 function showResult(gcode, slot) {
@@ -329,18 +544,21 @@ function showResult(gcode, slot) {
 // ---------- send ----------
 function fileName(slot) {
     const base = (state.name || 'model').replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 60) || 'model';
-    return `${base}_${state.nozzle}n_${state.quality}_${(slot.material || 'fil').replace(/[^A-Za-z0-9-]/g, '')}.gcode`;
+    const mats = [...new Set(slotsUsed().map(n => state.slots[n - 1]?.material || 'fil'))].join('-');
+    const tail = multi() ? `${mats}_${slotsUsed().length}col` : (slot.material || 'fil');
+    return `${base}_${state.nozzle}n_${state.quality}_${tail.replace(/[^A-Za-z0-9-_]/g, '')}.gcode`;
 }
 
 async function upload(printNow) {
-    const slot = state.slots[state.slot - 1];
+    const slot = mainSlot();
     const name = fileName(slot);
     state.busy = true; updateButtons();
     progress(0);
     status(`Sending ${name}…`);
     try {
         await uploadGcode(state.gcode, name, printNow, progress);
-        status(printNow ? `Sent. The print of ${name} is starting on slot ${slot.n}.` : `Sent: ${name} is in the printer's files.`);
+        const where = multi() ? `slots ${slotsUsed().join(', ')}` : `slot ${slot.n}`;
+        status(printNow ? `Sent. The print of ${name} is starting on ${where}.` : `Sent: ${name} is in the printer's files.`);
         $('webui').hidden = false;
     } catch (e) {
         status(e.message, true);
@@ -385,6 +603,7 @@ async function handover() {
     }
     if (h.model) {
         const m = MODELS[h.model];
+        clear3mf();
         try {
             const r = await fetch(m.file);
             if (!r.ok) throw new Error(`${m.file}: HTTP ${r.status}`);

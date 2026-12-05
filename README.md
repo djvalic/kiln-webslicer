@@ -3,7 +3,7 @@
 <img src="docs/images/icon.png" width="96" align="right" alt="Kiln Fire icon">
 
 **Slice and print from your phone.** No slicer on your computer, no app to
-install: open a page on the printer, pick an STL and a filament slot, and
+install: open a page on the printer, pick an STL or 3MF and a filament slot, and
 press **Send and print**.
 
 Kiln Fire is a [Kiln OS](https://github.com/djvalic/kiln-os) plugin for the
@@ -72,9 +72,21 @@ Updates come through Fluidd's and Mainsail's update panel.
 
 ## Using it
 
-1. **Model:** pick an STL (binary or text). Turn it by 90° and scale it
-   until it sits the way you want.
-2. **Filament:** tap a slot. Empty slots can't be picked.
+1. **Model:** pick an STL (binary or text) or a 3MF project (Bambu Studio,
+   OrcaSlicer, MakerWorld downloads, PrusaSlicer or plain 3MF). Turn it by
+   90° and scale it until it sits the way you want. A 3MF with several
+   plates shows the file's plate pictures: tap one to load it.
+2. **Filament:** tap a slot. Empty slots can't be picked. A plate with
+   several colours lists each file colour instead, each matched to the IFS
+   slot with the nearest colour (same material first); tap another slot to
+   change it. The preview shows the slot colours you picked.
+
+   From a 3MF only the parts, where they sit and which colour each one
+   uses are taken. The printer profile, speeds and temperatures are Kiln
+   Fire's own: each slot prints at its own nozzle temperature, the bed at
+   the warmest of the slots used. Colours painted on with a brush (per
+   triangle) are not split yet: such a part prints in one colour, and the
+   page says so. Kiln Edge values apply to one-colour prints only.
 3. **Settings:** Fine, Standard or Draft for your nozzle, infill, supports,
    brim.
 4. **Slice**, check the print time and filament, then **Send only** (to the
@@ -165,11 +177,17 @@ tools/build-www.sh kiri
 Moonraker reads to a printer; uploads and saved settings stay on the
 computer (`dev-uploads/`), so testing never touches the printer.
 
-The three Kiri:Moto patches: start on plain http (no service worker there),
-apply the solid-fill flow setting once (it was applied twice), and
+The four Kiri:Moto patches: start on plain http (no service worker there),
+apply the solid-fill flow setting once (it was applied twice),
 subtract layer outlines without Clipper's StrictlySimple pass, which could
 loop forever on some models (the slice stopped at "layer deltas", seen with
-a 0.6 mm nozzle).
+a 0.6 mm nozzle), and let the slicing engine take several parts, each on
+its own tool, for multicolour 3MF plates.
+
+The 3MF reader has its own tests: `tools/make-test-3mf.py DIR` writes small
+Bambu, PrusaSlicer, plain and painted projects and `node
+tools/test_threemf.mjs DIR` checks them (test_webslicer.py runs both when
+Node is there).
 
 ## Licence
 

@@ -123,6 +123,18 @@ gen = subprocess.run([sys.executable, os.path.join(HERE, "tools", "make-edge-ben
                      capture_output=True).stdout
 check(gen.startswith(stl), "test model is what tools/make-edge-benchmark.py makes")
 
+# the 3MF reader and colour matching (JavaScript): needs Node, which the
+# builder doesn't have; there this says so instead of passing
+import shutil, tempfile
+node = shutil.which("node")
+if node:
+    with tempfile.TemporaryDirectory() as d:
+        subprocess.run([sys.executable, os.path.join(HERE, "tools", "make-test-3mf.py"), d], check=True)
+        r = subprocess.run([node, os.path.join(HERE, "tools", "test_threemf.mjs"), d], capture_output=True, text=True)
+        check(r.returncode == 0, "3MF reader tests (tools/test_threemf.mjs)" + ("" if r.returncode == 0 else "\n" + r.stdout + r.stderr))
+else:
+    print("NOT RUN 3MF reader tests: no node here; run tools/test_threemf.mjs on a computer with Node")
+
 # nothing private in what gets published
 private = re.compile(r"\b(192\.168|10\.\d+\.\d+|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+|gmail\.com")
 bad = []
