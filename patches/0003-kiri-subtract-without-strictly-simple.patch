@@ -1,0 +1,18 @@
+diff --git a/src/geo/polygons.js b/src/geo/polygons.js
+index 649813e..5f36aa0 100644
+--- a/src/geo/polygons.js
++++ b/src/geo/polygons.js
+@@ -417,8 +417,11 @@ export function subtract(setA, setB, outA, outB, z, minArea, opt = {}) {
+             sp1 = toClipper(setA),
+             sp2 = toClipper(setB);
+ 
+-        // more expensive? worth it?
+-        clip.StrictlySimple = true;
++        // StrictlySimple off: Clipper's simplify pass can loop forever on
++        // near-degenerate layer outlines (FDM "layer deltas" never ends,
++        // e.g. a 0.6 mm nozzle with 0.63 mm lines); results are otherwise
++        // the same
++        clip.StrictlySimple = false;
+         if (outA) {
+             clip.AddPaths(sp1, PathSubject, true);
+             clip.AddPaths(sp2, PathClip, true);

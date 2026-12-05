@@ -109,6 +109,10 @@ function install() {
     if (KILN_PROC.test(s.process?.processName || '')) {
         s.process = structuredClone(s.sproc.FDM[s.process.processName] || want);
     }
+    // Kiri:Moto's threaded slicing (on by default) loses whole wall loops on
+    // some models: a curled-up slug at 0.6 mm had 131 of 176 paths in one
+    // layer. One core gives the full walls, so it stays off at every visit.
+    s.controller.threaded = false;
     // put() runs Kiri:Moto's normalize (fills every field the Kiln values
     // leave out with Kiri:Moto's defaults) and saves
     api.conf.put(s);

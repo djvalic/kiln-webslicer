@@ -165,8 +165,11 @@ tools/build-www.sh kiri
 Moonraker reads to a printer; uploads and saved settings stay on the
 computer (`dev-uploads/`), so testing never touches the printer.
 
-The two Kiri:Moto patches: start on plain http (no service worker there),
-and apply the solid-fill flow setting once (it was applied twice).
+The three Kiri:Moto patches: start on plain http (no service worker there),
+apply the solid-fill flow setting once (it was applied twice), and
+subtract layer outlines without Clipper's StrictlySimple pass, which could
+loop forever on some models (the slice stopped at "layer deltas", seen with
+a 0.6 mm nozzle).
 
 ## Licence
 
