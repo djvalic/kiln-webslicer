@@ -201,6 +201,6 @@ h2.page { margin: 4px 0; font-size: 20px; }
 .webui { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 12px;
   border-radius: var(--r-ctl, 10px); border: 2px solid var(--accent); color: var(--fg);
   font-weight: 600; text-decoration: none; }
-.webui[hidden] { display: none; }
+.webui[hidden], .plates[hidden], .fmap[hidden], .slots[hidden] { display: none; }
 .webui::after { content: "→"; margin-left: 6px; }
 .ghostlink { border-color: var(--line-strong, var(--line)); margin: 4px 0 8px; }
